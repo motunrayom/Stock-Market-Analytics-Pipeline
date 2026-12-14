@@ -4,7 +4,7 @@ This project is an end-to-end data engineering and analytics pipeline that colle
 
 ## Objective
 
-- Collect stock market data for **IBM**, **Microsoft**, and **Apple** over a **2-year+ period**
+- Collect hourly stock market data for **IBM**, **Microsoft**, and **Apple** from **January 2023 to the present day**
 - Analyze market trends
 - Perform comparative analysis between the three companies
 - Automate the entire data pipeline
@@ -15,12 +15,9 @@ This project is an end-to-end data engineering and analytics pipeline that colle
 
 ## End to End Stock price Data Engineering Pipeline
 
-<img
-  src="https://github.com/motunrayom/Stock-Market-Analytics-pipeline/blob/main/data_architecture.png"
-  alt="Alt text"
-  title="Optional title"
-  style="display: inline-block; margin: 0 auto; max-width: 300px">
-
+<img src="data_architecture.png"
+     alt="Pipeline architecture: Alpha Vantage API to MinIO, PostgreSQL and Power BI, orchestrated by Airflow in Docker"
+     width="800">
 
 
 ## Key Features
@@ -34,7 +31,7 @@ This project is an end-to-end data engineering and analytics pipeline that colle
 
 **Visualization**: Creates interactive dashboards in Power BI to track market trends.
 
-**Containerization**: Encapsulates the pipeline in a Docker container for portability.
+**Containerization**: Runs each service (MinIO, PostgreSQL, Airflow, Python) in its own Docker container.
 
 **Orchestration**: Automates the entire workflow using Apache Airflow.
 
@@ -59,51 +56,41 @@ This project is an end-to-end data engineering and analytics pipeline that colle
 First, you'll need to clone the repository to your local machine using Git. Open your terminal and run the following command:
 
 ```bash
-git clone https://github.com/motunrayom/Stock-Market-Analytics-pipeline.git
+git clone https://github.com/motunrayom/Stock-Market-Analytics-Pipeline.git
 cd Stock-Market-Analytics-pipeline
 ```
 
 ---
-#### **2. Create a .env file with the following variables
+#### **2. Create a .env file**
 
-```
-ALPHA_VANTAGE_API_KEY=your_api_key_here
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=yourpassword
-MINIO_ROOT_USER=miniouser
-MINIO_ROOT_PASSWORD=miniopassword
-STM_ACCESS_KEY=userxxxxx
-STM_SECRET_KEY=xxxxx123
-_AIRFLOW_WWW_USER_USERNAME=userxxxxx
-_AIRFLOW_WWW_USER_PASSWORD=xxxxx123
-AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://postgres:yourpassword@mypostgres:5432/mydb
-```
-
-#### **2. Run Docker Compose Build to Setup the Required Services**
+Copy the `.env.example` template, then fill in your own values. Get a free API key at [alphavantage.co](https://www.alphavantage.co/support/#api-key).
 
 ```bash
-# creates MinIO, Postgres, Airflow and custom python services
-docker-compose -f docker-compose.yml up --build -d
-
+cp .env.example .env
 ```
-#### **3. Apache Airflow Setup Initialize**
+
+The password in `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` must match `POSTGRES_PASSWORD`.
+
+---
+#### **3. Run Docker Compose to Set Up the Required Services**
 
 ```bash
-# Apache Airflow Setup Initialize and start Airflow
-
-airflow db init
-airflow webserver &
-airflow scheduler &
-
+# creates the MinIO, Postgres, Airflow and Python services
+docker compose up --build -d
 ```
 
-After running this, you can access the MinIO web interface at `http://localhost:9001` using the credentials created in the `.env` file
+Airflow runs in `standalone` mode, so it sets up its database and starts the webserver and scheduler by itself. Once the containers are running:
 
+| Service | Address | Login |
+|---|---|---|
+| Airflow | http://localhost:8080 | `_AIRFLOW_WWW_USER_USERNAME` / `_AIRFLOW_WWW_USER_PASSWORD` |
+| MinIO console | http://localhost:9001 | `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` |
+| PostgreSQL | localhost:5433, database `mydb` | `POSTGRES_USER` / `POSTGRES_PASSWORD` |
 
 ---
 
 #### **4. Running the Pipeline**
-Once your environment is set up, the pipeline has been scheduled to run everyday at 8am. You can run the entire pipeline manually using Apache Airflow webserver `http://localhost:8080/` or manually through Python scripts.
+Once your environment is set up, the pipeline has been scheduled to run every day at 8:00 UTC. You can run the entire pipeline manually using Apache Airflow webserver `http://localhost:8080/` or manually through Python scripts.
 
 To manually run the data extraction and loading, you can execute:
 
@@ -113,20 +100,26 @@ docker exec -it pythonapp python load_refine_data.py  # transform the data and L
 ```
 
 If you prefer to use Airflow webserver, trigger the appropriate DAG from the Airflow UI to automate the process.
-The name of the dag is 'python_task_dag'
+The name of the dag is `python_task_dag`
 
 
 #### **5. Visualizing the Data**
-Once the data is loaded into PostgreSQL, you can use **Power BI** or other visualization tools to create interactive dashboards. Connect Power BI to the PostgreSQL database using the PostgreSQL connector provided in the `.env` file, and query the stock_data table to build your visualizations.
+Once the data is loaded into PostgreSQL, you can use **Power BI** or other visualization tools to create interactive dashboards. 
+
+1. In Power BI Desktop, choose **Get Data → PostgreSQL database**.
+2. Server: `localhost:5433` (port 5433, not the default 5432) · Database: `mydb`
+3. Sign in with **Database** credentials: your `POSTGRES_USER` and `POSTGRES_PASSWORD`.
+4. Select the `stock_data` table and click **Load**.
+
+> Times in `date` are US Eastern (New York market hours), as provided by Alpha Vantage.
 
 ---
 
 #### **6. Troubleshooting**
-- If you encounter errors with **MinIO**, check the container logs for any issues.
-  ```bash
-  docker logs airflow  # check airflow logs 
-  ```
-- If there are issues with **API limits** from Alpha Vantage, try spreading out the requests over multiple days or use multiple API keys.
+- **View a service's logs:** `docker logs <container>`, where the container is `airflow`, `minio`, `mypostgres` or `pythonapp`.
+- **DAG missing or "Broken DAG" in Airflow:** `docker exec airflow airflow dags list-import-errors`
+- **API limits:** the free Alpha Vantage key allows about 25 requests a day, and the full history needs roughly 3 requests per month of data. The extract task stops when the limit is reached and shows as failed. The next run continues from the last month saved in MinIO, so the full history fills in over a few days.
+- **Code changes not taking effect in `pythonapp`:** the code is copied in at build time, so rebuild with `docker compose up -d --build pythonapp`.
 
 ---
 
