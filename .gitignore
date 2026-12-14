@@ -1,4 +1,6 @@
-*logs
-*config
-*plugins
+logs/
+config/
+plugins/
 *.env
+__pycache__/
+*.py[cod]

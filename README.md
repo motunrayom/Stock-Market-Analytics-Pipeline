@@ -69,7 +69,7 @@ Copy the `.env.example` template, then fill in your own values. Get a free API k
 cp .env.example .env
 ```
 
-The password in `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` must match `POSTGRES_PASSWORD`.
+The password in `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` must match with `POSTGRES_PASSWORD`.
 
 ---
 #### **3. Run Docker Compose to Set Up the Required Services**
