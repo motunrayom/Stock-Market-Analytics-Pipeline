@@ -16,12 +16,11 @@ This project is an end-to-end data engineering and analytics pipeline that colle
 ## End to End Stock price Data Engineering Pipeline
 
 <img
-  src="https://github.com/Ikisehestherjoan/The_Data_Build_Team/blob/master/data_architecture.png"
+  src="https://github.com/motunrayom/Stock-Market-Analytics-pipeline/blob/main/data_architecture.png"
   alt="Alt text"
   title="Optional title"
   style="display: inline-block; margin: 0 auto; max-width: 300px">
 
-  
 
 
 ## Key Features
@@ -60,8 +59,8 @@ This project is an end-to-end data engineering and analytics pipeline that colle
 First, you'll need to clone the repository to your local machine using Git. Open your terminal and run the following command:
 
 ```bash
-git clone https://github.com/Ikisehestherjoan/The_Data_Build_Team.git
-cd The_Data_Build_Team
+git clone https://github.com/motunrayom/Stock-Market-Analytics-pipeline.git
+cd Stock-Market-Analytics-pipeline
 ```
 
 ---
@@ -133,16 +132,3 @@ Once the data is loaded into PostgreSQL, you can use **Power BI** or other visua
 
 ### 🔄 Final Notes
 After following these steps, you should have the entire pipeline running locally. You can modify the DAGs in Airflow, tweak the transformation logic in Python, or create custom dashboards in Power BI.
-
-Feel free to fork the repository, contribute to the project, or reach out if you encounter any issues!
-
-- **https://github.com/Titilopemigift**
-- **https://github.com/motunrayom**
-- **https://github.com/Ikisehestherjoan**
-- **https://github.com/Data-dv**
-
----
-
-## Kindly read up on
-
-- [Medium](https://medium.com/@ikisehestherjoan/building-an-end-to-end-data-pipeline-for-stock-price-analysis-877fb14d948d)
