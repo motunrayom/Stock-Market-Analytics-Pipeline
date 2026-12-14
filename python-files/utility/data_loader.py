@@ -51,5 +51,19 @@ def load_data(client, bucket_name):
         '4. close': 'close_price',
         '5. volume': 'volume'
     }, inplace=True)
-    
+
+    # Convert Text to actual data types
+    result_df['date'] = pd.to_datetime(result_df['date'])
+    price_cols = ['open_price', 'high_price', 'low_price', 'close_price']
+    result_df[price_cols] = result_df[price_cols].apply(pd.to_numeric, errors='coerce').astype('float64')
+    result_df['volume'] = pd.to_numeric(result_df['volume'], errors='coerce').astype('Int64')
+
+    # Remove unusable rows and duplicates, and report how many
+    before = len(result_df)
+    result_df = result_df.dropna(subset=['date', 'close_price'])
+    result_df = result_df.drop_duplicates(subset=['company', 'date'])
+    removed = before - len(result_df)
+    if removed:
+        print(f"Removed {removed} unusable or duplicate rows")
+
     return result_df

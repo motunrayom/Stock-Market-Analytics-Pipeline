@@ -9,6 +9,9 @@ def update_postgres(client, bucket_name, db_username,db_password,db_connection_s
     # Load the data from the Minio bucket
     df = load_data(client, bucket_name)
 
+    if df.empty:
+        raise RuntimeError("No stock data found in MinIO - Postgres table left unchanged")
+
     # PostgreSQL connection string
     engine = create_engine(f"postgresql+psycopg2://{db_username}:{db_password}@{db_connection_str}/{db_name}")
 
