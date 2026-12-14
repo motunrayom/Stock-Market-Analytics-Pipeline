@@ -39,6 +39,7 @@ def get_data(base_url, client, bucket_name, company_name, start_date, end_date):
             response = requests.get(base_url, params=params, timeout=30)
             response.raise_for_status()  # Raise an error for bad responses
             data = response.json()
+            
         except requests.RequestException as e:
             print(f"Request failed for {company_name} {current_month}: {e}")
             failed_months.append(current_month)
