@@ -63,6 +63,7 @@ def load_data(client, bucket_name):
     result_df = result_df.dropna(subset=['date', 'close_price'])
     result_df = result_df.drop_duplicates(subset=['company', 'date'])
     removed = before - len(result_df)
+    
     if removed:
         print(f"Removed {removed} unusable or duplicate rows")
 
