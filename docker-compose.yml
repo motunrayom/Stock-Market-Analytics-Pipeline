@@ -6,7 +6,6 @@ services:
     environment:
       - MINIO_ROOT_USER=${MINIO_ROOT_USER}
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
-      - MINIO_DEFAULT_BUCKETS=my-bucket
     command: server /data --console-address ":9001"
     ports:
       - "9000:9000"
@@ -18,7 +17,7 @@ services:
 
 
   postgres:
-    image: postgres:latest
+    image: postgres:16
     container_name: mypostgres
     environment:
       - POSTGRES_USER=${POSTGRES_USER}
@@ -28,9 +27,13 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
     networks:
       mynet:
-
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d mydb"]
+      interval: 5s
+      retries: 10
 
   pythonapp:
     build:
@@ -39,8 +42,10 @@ services:
     image: my-python-app:latest
     container_name: pythonapp
     depends_on:
-      - minio
-      - postgres
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
     networks:
       - mynet
     env_file:
@@ -52,9 +57,11 @@ services:
     command: tail -f /dev/null
 
   airflow:
-    image: apache/airflow:2.7.0
+    image: apache/airflow:2.7.0-python3.11
     container_name: airflow
     command: standalone
+    env_file:
+      - ./.env
     environment:
       - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN}
       - AIRFLOW__CORE__EXECUTOR=LocalExecutor
@@ -62,17 +69,23 @@ services:
       - _AIRFLOW_WWW_USER_CREATE=True
       - _AIRFLOW_WWW_USER_USERNAME=${_AIRFLOW_WWW_USER_USERNAME}
       - _AIRFLOW_WWW_USER_PASSWORD=${_AIRFLOW_WWW_USER_PASSWORD}
+      - MINIO_CONNECTION_STRING=minio:9000
+      - POSTGRES_CONNECTION_STRING=mypostgres:5432
+      - _PIP_ADDITIONAL_REQUIREMENTS=minio==7.2.15
     volumes:
       - ./airflow-docker/dags:/opt/airflow/dags
       - ./airflow-docker/logs:/opt/airflow/logs
       - ./airflow-docker/plugins:/opt/airflow/plugins
-      - /var/run/docker.sock:/var/run/docker.sock
+      - ./python-files:/opt/airflow/python-files
     networks:
       - mynet
     ports:
       - "8080:8080"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
 
 networks:
   mynet:
