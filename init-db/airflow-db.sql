@@ -1,1 +1,1 @@
-CREATE DATABASE airflow;
+CREATE DATABASE airflow; 

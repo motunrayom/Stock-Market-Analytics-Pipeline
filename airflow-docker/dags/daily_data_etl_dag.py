@@ -18,20 +18,20 @@ with DAG(
     schedule_interval='0 8 * * *',  # every day at 08:00 AM
     catchup = False
 ) as dag:
+    
     # Task to extract from the api and store raw data in MinIO
     run_python_extract = BashOperator(
         task_id='run_python_extract',
         bash_command=f'cd {CODE_DIR} && python extract_rawdata.py',
     )
+    
     # Task to transform and load to postgres
     run_python_load = BashOperator(
         task_id='run_python_load',
         bash_command=f'cd {CODE_DIR} && python load_refine_data.py',
     )
 
-
     # Define task dependencies
-
     run_python_extract >> run_python_load
 
 

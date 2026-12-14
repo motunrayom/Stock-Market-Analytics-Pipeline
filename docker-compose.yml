@@ -15,7 +15,6 @@ services:
     networks:
       mynet:
 
-
   postgres:
     image: postgres:16
     container_name: mypostgres
