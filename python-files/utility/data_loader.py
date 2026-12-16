@@ -8,7 +8,7 @@ def upload_to_minio(client,data,bucket_name,company_name, current_month):
     # Convert to bytes
     data_bytes = io.BytesIO(json.dumps(data, indent=2).encode("utf-8"))
 
-    object_path = f"{bucket_name}/{company_name}/{current_month}"
+    object_path = "{company_name}/{current_month}.json"
     
     # Upload to MinIO
     client.put_object(
@@ -53,7 +53,7 @@ def load_data(client, bucket_name):
     }, inplace=True)
 
     # Convert Text to actual data types
-    result_df['date'] = pd.to_datetime(result_df['date'])
+    result_df['date'] = pd.to_datetime(result_df['date'], errors='coerce')
     price_cols = ['open_price', 'high_price', 'low_price', 'close_price']
     result_df[price_cols] = result_df[price_cols].apply(pd.to_numeric, errors='coerce').astype('float64')
     result_df['volume'] = pd.to_numeric(result_df['volume'], errors='coerce').astype('Int64')

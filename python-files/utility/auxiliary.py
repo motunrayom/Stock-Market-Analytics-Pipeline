@@ -11,7 +11,7 @@ def get_current_file(client, bucket_name,company_name):
     parsed_elements = []
 
     # List objects in the bucket
-    for obj in client.list_objects(bucket_name, prefix=f"{bucket_name}/{company_name}/",recursive=True):
+    for obj in client.list_objects(bucket_name, prefix=f"{company_name}/", recursive=True):
         try:
             # Check size
             if client.stat_object(bucket_name, obj.object_name).size / 1024 > 1:
