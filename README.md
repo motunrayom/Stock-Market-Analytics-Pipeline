@@ -66,7 +66,7 @@ cd Stock-Market-Analytics-pipeline
 Copy the `.env.example` template, then fill in your own values. Get a free API key at [alphavantage.co](https://www.alphavantage.co/support/#api-key).
 
 ```bash
-cp .env.example .env
+copy .env.example .env
 ```
 
 The password in `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` must match with `POSTGRES_PASSWORD`.
