@@ -8,7 +8,7 @@ def upload_to_minio(client,data,bucket_name,company_name, current_month):
     # Convert to bytes
     data_bytes = io.BytesIO(json.dumps(data, indent=2).encode("utf-8"))
 
-    object_path = "{company_name}/{current_month}.json"
+    object_path = f"{company_name}/{current_month}.json"
     
     # Upload to MinIO
     client.put_object(
