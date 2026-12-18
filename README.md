@@ -4,14 +4,17 @@ This project is an end-to-end data engineering and analytics pipeline. It collec
 
 ## Objective
 
-- Collect hourly stock market data for **IBM**, **Microsoft**, and **Apple** from **January 2023 to the present day**
+- Collect hourly stock market data for **IBM**, **Microsoft**, and **Apple** for the **most recent two years** (a rolling window that moves forward every month)
 - Analyze market trends
 - Perform comparative analysis between the three companies
 - Automate the entire data pipeline
 
 ## Data Source
 
-- **API**: [Alpha Vantage](https://www.alphavantage.co) `TIME_SERIES_INTRADAY` endpoint
+- **API**: [Massive](https://massive.com) (formerly Polygon.io), *Custom Bars* endpoint, 1-hour bars
+- **Free plan**: 5 requests a minute and 2 years of history, no credit card needed
+
+> The project originally used Alpha Vantage. Its historical intraday data became a paid feature, so the extract step was moved to Massive's free plan. Only the extract and load code changed; everything from MinIO onwards stayed the same.
 
 ## End to End Stock price Data Engineering Pipeline
 
@@ -21,7 +24,7 @@ This project is an end-to-end data engineering and analytics pipeline. It collec
 
 
 ## Key Features
-**API Integration**: Retrieves historical stock data from the Alpha Vantage public API, and handles its daily request limit.
+**API Integration**: Retrieves hourly stock data from the Massive API, stays under its rate limit, retries when asked to slow down, and stops at once if the key is rejected.
 
 **Object Storage**: Stores raw data in MinIO (S3-compatible object storage), one file per company per month.
 
@@ -83,7 +86,7 @@ Stock-Market-Analytics-Pipeline/
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with Docker Compose v2 on Linux), with **at least 4 GB of memory** available to Docker
 - [Git](https://git-scm.com/downloads)
-- A free [Alpha Vantage API key](https://www.alphavantage.co/support/#api-key)
+- A free [Massive API key](https://massive.com) (sign up, then copy the key from your dashboard)
 - Free ports on your computer: **8080** (Airflow), **9000** and **9001** (MinIO) and **5433** (PostgreSQL)
 - Optional: [Power BI Desktop](https://www.microsoft.com/power-platform/products/power-bi/desktop) (Windows) for the dashboard
 
@@ -107,7 +110,7 @@ Copy the code associated to your system type:
 
 Then open `.env` and fill in your own values:
 
-- `ALPHA_VANTAGE_API_KEY`: your API key.
+- `MASSIVE_API_KEY`: your Massive API key.
 - **Passwords:** choose your own. `MINIO_ROOT_PASSWORD` must be **at least 8 characters**, or MinIO will not start.
 - The password inside `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` must be the **same** as `POSTGRES_PASSWORD`.
 
@@ -152,7 +155,7 @@ When everything is running:
 You can run the entire pipeline manually from Apache Airflow webserver `http://localhost:8080/`, find `python_task_dag` and click ▶ **Trigger DAG**. Click a task square, then **Logs**, to see what it did. or manually from the command line.
 
 ```bash
-docker exec -it pythonapp python extract_rawdata.py  # extract data from Alpha Vantage API and store in MinIO
+docker exec -it pythonapp python extract_rawdata.py  # extract data from the Massive API and store in MinIO
 docker exec -it pythonapp python load_refine_data.py  # transform the data and Load into PostgreSQL
 ```
 
@@ -174,14 +177,16 @@ Once the data is loaded into PostgreSQL, you can use **Power BI** or other visua
 
 The report `Stock_Market_Analysis_Dashboard.pbix` is included in the repository.
 
-> Times in `date` are US Eastern (New York market hours), as provided by Alpha Vantage.
+> Times in `date` are US Eastern (New York). Massive sends times in UTC; the pipeline converts them.
 
 ---
 
 #### **8. Troubleshooting**
 - **View its logs:** `docker logs <container>`, where the container is `airflow`, `minio`, `mypostgres` or `pythonapp`.
 - **DAG missing or "Broken DAG" in Airflow:** `docker exec airflow airflow dags list-import-errors`
-- **API limits:** the free Alpha Vantage key allows about 25 requests a day, and the full history needs roughly 3 requests per month of data. The extract task stops when the limit is reached and shows as failed. The next run continues from the last month saved in MinIO, so the full history fills in over a few days.
+- **API limits:** the free Massive plan allows 5 requests a minute. The extract waits 13 seconds between requests, and if Massive still answers "too many requests" it waits a minute and tries again.
+- **`Massive refused the request (401)` or `(403)`:** the API key in `.env` is wrong, or the request is outside the free plan. The extraction stops at once, because every other request would fail the same way. Check the key, then run `docker compose up -d --force-recreate`.
+- **`MASSIVE_API_KEY is not set`:** the key is missing from `.env`. Add it, then run `docker compose up -d --force-recreate`.
 - **Code changes not taking effect in `pythonapp`:** the code is copied in at build time, so rebuild with `docker compose up -d --build pythonapp`.
 
 ---

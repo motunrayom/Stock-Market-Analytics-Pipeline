@@ -5,7 +5,7 @@ from utility.extract_data import get_data
 
 # Main function that combines all the steps
 def get_stock_data(company_list, connection_str, access_key, secret_key, bucket_name, start_date, end_date):
-    base_url = 'https://www.alphavantage.co/query'
+    base_url = 'https://api.massive.com'
     
     # Parse dates
     start = datetime.strptime(start_date, "%Y-%m")
