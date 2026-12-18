@@ -19,9 +19,36 @@ This project is an end-to-end data engineering and analytics pipeline. It collec
 ## End to End Stock price Data Engineering Pipeline
 
 <img src="data_architecture.png"
-     alt="Pipeline architecture: Alpha Vantage API to MinIO, PostgreSQL and Power BI, orchestrated by Airflow in Docker"
+     alt="Pipeline architecture: Massive API to MinIO, PostgreSQL and Power BI, orchestrated by Airflow in Docker"
      width="800">
 
+## Dashboard
+
+The Power BI report has four pages. Each one answers one question about the three stocks.
+
+### 1. Overview: how did each stock perform?
+
+![Overview page: growth of 100 by company, risk and return table, latest trading day against the previous day, and average daily volume](images/dashboard-overview.png)
+
+Growth of 100 compares the three stocks from the same starting point. The Risk and Return table shows each stock's annualised return, volatility and return per unit of risk. A matrix compares the latest trading day with the previous day.
+
+### 2. Price & Trend: where is the price heading?
+
+![Price and Trend page: closing price with 7-day and 20-day moving averages, daily volume coloured by up and down days, and trend cards](images/dashboard-price-trend.png)
+
+Shows one company at a time. The closing price is plotted against its 7-day and 20-day moving averages, with daily volume coloured green on up days and red on down days. Cards show the latest close, the period return, whether the price is above or below its 20-day average, and how far it is below its period high.
+
+### 3. Risk & Returns: how risky is each stock, and is the return worth it?
+
+![Risk and Returns page: distribution of daily returns, volatility over time, return against risk scatter chart, and the worst days](images/dashboard-risk-returns.png)
+
+The distribution of daily returns shows how widely the price swings. Volatility over time compares the three stocks quarter by quarter. The scatter chart places each stock by risk and return: top left is best. The table lists the worst trading days.
+
+### 4. Intraday Patterns: when in the day does trading happen?
+
+![Intraday Patterns page: average volume by hour, average size of an hourly price move, and a weekday by hour heatmap](images/dashboard-intraday.png)
+
+Built from the hourly data. Average volume by hour shows the busy open and close, and the quiet middle of the day. The heatmap shows the busiest hours of the week.
 
 ## Key Features
 **API Integration**: Retrieves hourly stock data from the Massive API, stays under its rate limit, retries when asked to slow down, and stops at once if the key is rejected.
@@ -59,6 +86,7 @@ Stock-Market-Analytics-Pipeline/
 ├── airflow-docker/
 │   └── dags/
 │       └── daily_data_etl_dag.py      # Airflow DAG: extract, then load
+├── images/                         # dashboard screenshots used in this README
 ├── init-db/
 │   └── airflow-db.sql                 # creates Airflow's own database on first start
 ├── python-files/
